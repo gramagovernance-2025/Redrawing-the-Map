@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Simulating Bihar's New Panchayats</title>
+<meta name="description" content="An interactive simulation of Bihar's new Gram Panchayat boundaries under the Panchayati Raj Department's 2026 rule: search any village, compare current, strict, and closest GP groupings, and download the underlying data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+:root{
+  --bg:#fbf8f8; --surface:#ffffff; --sunk:#f4eeef;
+  --ink:#231b1d; --ink-2:#4d4245; --muted:#7a6d71; --rule:#e8dfe1;
+  --accent:#8c1d2f; --accent-ink:#7a1828; --accent-soft:rgba(140,29,47,.14); --accent-wash:#f7ecee;
+  --f-display:"Literata", Georgia, "Times New Roman", serif;
+  --f-body:"Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --step--1:.875rem; --step-0:1.0625rem; --step-1:1.25rem; --step-2:1.6rem; --step-3:2.15rem; --step-4:clamp(2.4rem,6vw,3.6rem);
+  --radius:6px;
+  color-scheme: light;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#151112; --surface:#1d1719; --sunk:#241d1f;
+  --ink:#f1eaeb; --ink-2:#d2c6c9; --muted:#a3969a; --rule:#3a3033;
+  --accent:#e2788c; --accent-ink:#ef9aaa; --accent-soft:rgba(226,120,140,.20); --accent-wash:#2b1d21;
+  color-scheme: dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#151112; --surface:#1d1719; --sunk:#241d1f;
+  --ink:#f1eaeb; --ink-2:#d2c6c9; --muted:#a3969a; --rule:#3a3033;
+  --accent:#e2788c; --accent-ink:#ef9aaa; --accent-soft:rgba(226,120,140,.20); --accent-wash:#2b1d21;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:var(--step-0);line-height:1.6;-webkit-font-smoothing:antialiased;margin:0;
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px));}
+h1,h2,h3,h4{font-family:var(--f-display);text-wrap:balance;line-height:1.2;margin:0}
+a{color:var(--accent-ink)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 0 4rem}
+
+/* topbar */
+.topbar{display:flex;align-items:center;gap:.6rem;padding:1rem 0;border-bottom:1px solid var(--rule);margin-bottom:0}
+.brand{display:flex;align-items:center;gap:.5rem;font-weight:700;letter-spacing:.08em;font-size:.82rem;color:var(--accent-ink);text-decoration:none}
+.brand-mark{width:24px;height:24px;border-radius:50%;background:var(--accent);display:grid;place-items:center;color:#fff;font-size:.7rem;font-weight:800}
+.topbar-title{font-family:var(--f-display);font-size:.92rem;color:var(--ink-2)}
+
+/* hero */
+.hero{padding:2.6rem 0 1.6rem}
+.hero .eyebrow{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink);font-weight:700}
+.hero h1{font-size:var(--step-4);font-weight:700;margin:.5rem 0 .9rem;letter-spacing:-.01em}
+.hero p.dek{font-family:var(--f-display);font-size:var(--step-1);line-height:1.5;color:var(--ink-2);margin:0 0 .6rem}
+.hero p.hero-link{font-size:.92rem;color:var(--muted);margin:0 0 1.2rem}
+.hero p.hero-link a{color:var(--accent-ink)}
+.hero .rule-def{display:flex;gap:1.4rem;flex-wrap:wrap;margin-top:1.4rem}
+.rule-def .card{flex:1 1 260px;background:var(--sunk);border-radius:var(--radius);padding:.9rem 1.1rem}
+.rule-def .card b{display:block;font-family:var(--f-display);color:var(--accent-ink);font-size:1.05rem;margin-bottom:.25rem}
+.rule-def .card span{color:var(--ink-2);font-size:.92rem;line-height:1.45}
+
+.glance{display:flex;gap:0;flex-wrap:wrap;margin:2rem 0 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:1.3rem 0}
+.stat{flex:1 1 150px;padding:.1rem 0 .1rem 1rem;border-left:2px solid var(--rule)}
+.stat b{display:block;font-family:var(--f-display);font-size:var(--step-2);color:var(--accent-ink);font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}
+.stat span{font-size:.85rem;color:var(--ink-2);line-height:1.35;display:block;margin-top:.2rem}
+
+.stat-groups{display:flex;gap:2.2rem;flex-wrap:wrap;margin-top:1.8rem}
+.stat-group{flex:1 1 280px}
+.stat-group h4{font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-ink);font-weight:700;margin-bottom:.6rem}
+.stat-row{display:flex;gap:1.4rem}
+.stat-cell{flex:1 1 0}
+.stat-cell b{display:block;font-family:var(--f-display);font-size:var(--step-2);color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.15}
+.stat-cell span{font-size:.82rem;letter-spacing:.04em;text-transform:uppercase;font-weight:700;color:var(--muted);display:block;margin-top:.25rem}
+.stat-cell.strict span{color:var(--accent-ink)}
+.stat-cell.closest span{color:var(--accent)}
+.maperror{background:var(--accent-wash);color:var(--accent-ink);border-radius:var(--radius);padding:1rem 1.2rem;font-size:.9rem}
+
+section{padding:3rem 0 0}
+section>h2{font-size:var(--step-3);margin:.2rem 0 .5rem;font-weight:600}
+.sec-no{font-family:var(--f-body);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink);font-weight:700}
+section>p.lede{color:var(--ink-2);margin:.3rem 0 1.4rem;line-height:1.6}
+
+/* map card */
+.mapcard{background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius);padding:1.1rem 1.2rem 1.3rem}
+.crumbs{display:flex;align-items:center;gap:.4rem;font-size:.86rem;color:var(--muted);margin-bottom:.7rem;min-height:1.4rem;flex-wrap:wrap}
+.crumbs button{background:none;border:none;color:var(--accent-ink);font:inherit;cursor:pointer;padding:.1rem .2rem;text-decoration:underline;text-underline-offset:2px}
+.crumbs button:disabled{color:var(--ink);text-decoration:none;cursor:default;font-weight:600}
+.crumbs .sep{color:var(--rule)}
+.maparea{position:relative;min-height:420px}
+#mapplot{width:100%;height:440px}
+.maphint{position:absolute;top:0;right:0;font-size:.78rem;color:var(--muted);background:var(--sunk);padding:.25rem .55rem;border-radius:999px}
+.notice{background:var(--accent-wash);color:var(--accent-ink);border-radius:var(--radius);padding:.8rem 1rem;font-size:.9rem;margin-top:.8rem}
+
+.diffwrap{margin-top:1.1rem;border-top:1px solid var(--rule);padding-top:1.1rem}
+.diffwrap h4{font-size:.95rem;margin-bottom:.2rem}
+.diffwrap p.note{color:var(--muted);font-size:.85rem;margin:.2rem 0 .8rem}
+.diffpanels{display:flex;gap:1rem;flex-wrap:wrap}
+.diffpanel{flex:1 1 300px;min-width:0}
+.diffpanel h5{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem;font-weight:700}
+.diffplot{width:100%;height:320px}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem .7rem;margin-top:.5rem;font-size:.82rem}
+.legend span{display:inline-flex;align-items:center;gap:.35rem;color:var(--ink-2)}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+
+/* village finder */
+.ve-mode{display:flex;gap:.4rem;margin-bottom:.9rem}
+.ve-mode button{font:inherit;font-size:.85rem;font-weight:600;padding:.4rem .9rem;border-radius:999px;border:1px solid var(--rule);background:var(--surface);color:var(--ink-2);cursor:pointer}
+.ve-mode button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.export-dl-btn{font:inherit;font-weight:700;font-size:.9rem;padding:.65rem 1.4rem;border-radius:var(--radius);border:none;background:var(--accent);color:#fff;cursor:pointer}
+.export-dl-btn:disabled{opacity:.55;cursor:default}
+.export-dl-btn:hover:not(:disabled){background:var(--accent-ink)}
+.ve-input{width:100%;max-width:420px;padding:.55rem .8rem;border-radius:var(--radius);border:1px solid var(--rule);background:var(--sunk);color:var(--ink);font:inherit;font-size:.95rem}
+.ve-suggest{max-width:420px;border:1px solid var(--rule);border-top:none;border-radius:0 0 var(--radius) var(--radius);background:var(--surface);max-height:220px;overflow:auto}
+.ve-suggest-item{padding:.5rem .8rem;cursor:pointer;font-size:.9rem}
+.ve-suggest-item:hover{background:var(--sunk)}
+.ve-select-group{display:flex;flex-wrap:wrap;gap:.4rem}
+.ve-select{border:1px solid var(--rule);background:var(--sunk);color:var(--ink);border-radius:6px;padding:.4rem .6rem;font-size:.86rem;font-family:inherit}
+.ve-result{margin-top:1.2rem}
+
+/* methodology */
+.pull{font-family:var(--f-display);font-size:var(--step-1);line-height:1.5;color:var(--accent-ink);border-left:3px solid var(--accent);padding:.1rem 0 .1rem 1.1rem;margin:1.4rem 0}
+.context{background:var(--accent-wash);border-radius:var(--radius);padding:1rem 1.2rem;margin:1.4rem 0}
+.context .eyebrow{color:var(--accent-ink);font-size:.72rem;display:block;margin-bottom:.3rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.rule-box{background:var(--sunk);border-radius:var(--radius);padding:1rem 1.2rem;margin:1.1rem 0}
+.rule-box h4{font-size:.95rem;color:var(--accent-ink);margin-bottom:.3rem}
+
+footer{border-top:1px solid var(--rule);margin-top:3rem;padding:1.4rem 0;color:var(--muted);font-size:.85rem}
+.tooltip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:.78rem;padding:.35rem .6rem;border-radius:4px;z-index:50;max-width:260px;line-height:1.4;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+#mapplot svg, .diffplot svg{width:100%;display:block}
+@media (max-width:640px){.glance{flex-direction:column}.stat{border-left:none;border-top:2px solid var(--rule);padding:.5rem 0 0}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="topbar">
+    <span class="brand"><span class="brand-mark">G</span>GRAMA</span>
+    <span class="topbar-title">Simulating Bihar's New Panchayats</span>
+  </div>
+
+  <section class="hero">
+    <span class="eyebrow">GP Delimitation Simulator</span>
+    <h1>Simulating Bihar's New Panchayats</h1>
+    <p class="dek">In 2026, the Panchayati Raj Department announced it will redraw Bihar's Gram Panchayat boundaries for the first time in over three decades, aiming for about 7,000 people per GP. We simulated two different ways of applying that rule.</p>
+    <p class="hero-link">This page accompanies our full report, <a href="https://gramagovernance.com/Redrawing-the-Map/"><em>Redrawing Bihar's Map: A Handbook for Panchayat Delimitation</em></a>. Read it for the complete research behind this simulation.</p>
+    <div class="rule-def">
+      <div class="card"><b>Strict</b><span>A GP always ends up with at least 7,000 people. Neighboring villages join one at a time until the running total crosses 7,000, at which point the GP closes. The one exception is that a village that already has 7,000 people or more on its own is never pulled into a smaller GP. It becomes a GP by itself.</span></div>
+      <div class="card"><b>Closest</b><span>A GP's population lands as close to 7,000 as possible, whether that's slightly above or slightly below. Neighboring villages join one at a time, but the final village only joins if adding it brings the GP's total closer to 7,000 than stopping without it would.</span></div>
+    </div>
+    <div id="statTiles"></div>
+  </section>
+
+  <section id="map-section">
+    <span class="sec-no">01 &middot; Explore the Map</span>
+    <h2>Explore the Simulated Map</h2>
+    <p class="lede">Search for a village by name, or use the district, block, GP, and village dropdowns to browse down to it. You can also click anywhere on the map to drill down the same way: district, then block, then an individual GP. Hovering over any region shows its name as you go. Select any current GP to see exactly how its villages get redistributed under each proposed rule, or a specific village to see where that village itself ends up.</p>
+
+    <div class="mapcard">
+      <div id="ve-search">
+        <input class="ve-input" id="veInput" placeholder="Type a village name&hellip;" autocomplete="off">
+        <div class="ve-suggest" id="veSuggest" hidden></div>
+      </div>
+      <div class="crumbs" id="crumbs" style="margin-top:.9rem"></div>
+      <div class="ve-select-group" id="mapJump" style="margin-bottom:.8rem"></div>
+      <div class="ve-result" id="villageResult"></div>
+      <div class="maparea">
+        <div id="mapplot"></div>
+        <div class="maphint" id="mapHint">Bihar &middot; click a district</div>
+      </div>
+      <div class="notice" id="mapNotice" hidden></div>
+      <div class="diffwrap" id="diffWrap" hidden></div>
+    </div>
+  </section>
+
+  <section id="export-section">
+    <span class="sec-no">02 &middot; Download the Data</span>
+    <h2>Download GP-Level Data</h2>
+    <p class="lede">Each row is one Gram Panchayat, current or simulated, with its district, block, population, and the villages assigned to it. Choose a single version for a CSV, or all three for one Excel workbook with three tabs.</p>
+    <div class="mapcard">
+      <div class="ve-mode" id="exportVariantGroup">
+        <button class="on" data-variant="current" type="button">Original</button>
+        <button data-variant="strict" type="button">Strict</button>
+        <button data-variant="closest" type="button">Closest</button>
+        <button data-variant="all" type="button">All three</button>
+      </div>
+      <button class="export-dl-btn" id="exportBtn" type="button">Download CSV</button>
+      <div class="notice" id="exportNotice" hidden></div>
+    </div>
+  </section>
+
+  <section id="methodology-section">
+    <span class="sec-no">03 &middot; Methodology</span>
+    <h2>How the Simulation Works</h2>
+    <p>The Panchayati Raj Department has set forth the rule that new Gram Panchayats (GPs) should have about 7,000 people. We simulate the new boundaries by starting at the north-west-most village in each block and sweeping clockwise in inward spirals, adding one adjacent village at a time to a growing group until its population reaches 7,000.</p>
+
+    <p>We tested two interpretations of &ldquo;about 7,000.&rdquo; Under the strict rule, a group always adds the next adjacent village, even if that pushes the total well past 7,000. The one exception: it never pulls in a village that&rsquo;s already at or above 7,000 on its own. That village instead becomes the seed of its own GP. Under the closest rule, a group instead compares the total with and without the next village, and keeps whichever is closer to 7,000, so a GP can land slightly above or slightly below target.</p>
+
+    <p>A block&rsquo;s villages don&rsquo;t always divide evenly. Sometimes the sweep runs out of adjacent, unassigned villages before a group reaches 7,000, leaving a small leftover group behind. We fold any such group under 3,000 people into whichever neighboring group it shares the most border with. Real current GPs are almost never smaller than this: fewer than 1% fall under 3,000. A group left that small on its own would be an artifact of the sweep&rsquo;s order, not a realistic outcome.</p>
+
+    <p>A small number of villages, remote hamlets typically, have no adjacent neighbor at all within their block. Some are several kilometers from the nearest other village. Leaving these standing alone at a handful of people doesn&rsquo;t reflect how these cases are actually handled today. In Barhat block (Jamui), for instance, the real current GP already groups eight separate, non-touching hamlets together into one 12,384-person GP. So where a group has no touching neighbor to merge into, we instead merge it into whichever group is nearest by straight-line distance. This is the same approach already reflected in today&rsquo;s administrative practice.</p>
+
+    <div class="context"><span class="eyebrow">Key context</span>Neither method&rsquo;s statewide total exactly matches the government&rsquo;s own target of 12,592 GPs. Strict produces 9,882, closest 11,236. Closest comes out closer on both the number of GPs and the average population per GP.</div>
+  </section>
+
+  <footer>Data: Census 2011 village boundaries and populations &middot; GRAMA</footer>
+</div>
+<div id="tooltip" class="tooltip" hidden></div>
+
+<script src="data.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

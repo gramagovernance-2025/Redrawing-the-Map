@@ -110,7 +110,7 @@
     var allGeoms = [];
     layers.forEach(function (layer) { layer.features.forEach(function (f) { allGeoms.push(f.geometry); }); });
     if (!allGeoms.length) { container.innerHTML = '<div class="maperror">No shapes to show.</div>'; return; }
-    var bounds = geomBounds(allGeoms);
+    var bounds = (opts && opts.bounds) || geomBounds(allGeoms);
     var project = makeProjector(bounds, width, height, 14);
     var svg = svgEl("svg", { viewBox: "0 0 " + width + " " + height, width: "100%", height: height, role: "img" });
     layers.forEach(function (layer) {
@@ -422,14 +422,21 @@
         '<div class="diffpanel"><h5>Closest</h5><div class="diffplot" id="diffClosest"></div><div class="legend" id="legClosest"></div></div>' +
         "</div>";
 
-      drawDiffPanel("diffStrict", "legStrict", selected, stFeats, stVillages, "s");
-      drawDiffPanel("diffClosest", "legClosest", selected, clFeats, clVillages, "k");
+      // Shared bounds across both panels (plus the outline), so equal real-world
+      // distances render at the same scale in each panel, letting the sizes be
+      // compared directly rather than each panel independently zooming to fit.
+      var sharedBounds = geomBounds([selected.geometry]);
+      geomBounds(stFeats.map(function (f) { return f.geometry; }), sharedBounds);
+      geomBounds(clFeats.map(function (f) { return f.geometry; }), sharedBounds);
+
+      drawDiffPanel("diffStrict", "legStrict", selected, stFeats, stVillages, "s", sharedBounds);
+      drawDiffPanel("diffClosest", "legClosest", selected, clFeats, clVillages, "k", sharedBounds);
     }).catch(function (e) {
       console.error("[gp-site] renderDiff failed:", e);
     });
   }
 
-  function drawDiffPanel(plotId, legId, outlineFeature, destFeats, villageFeats, variantKey) {
+  function drawDiffPanel(plotId, legId, outlineFeature, destFeats, villageFeats, variantKey, bounds) {
     var colorIndex = {};
     destFeats.forEach(function (f, i) { colorIndex[f.id] = i; });
     var destLabel = {};
@@ -458,7 +465,7 @@
     }
     layers.push({ features: [outlineFeature], outline: true, strokeColor: themeColor("--ink") || "#231b1d", strokeWidth: 3.5 });
 
-    renderMap(plotId, layers, { height: 300 });
+    renderMap(plotId, layers, { height: 300, bounds: bounds });
     document.getElementById(legId).innerHTML = destFeats.map(function (f, i) {
       return '<span><i style="background:' + catColor(i) + '"></i>' + esc(f.properties.label) + " \u00B7 " + fmtUS(f.properties.pop) + "</span>";
     }).join("");
